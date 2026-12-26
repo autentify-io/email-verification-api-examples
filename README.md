@@ -52,7 +52,7 @@ curl -X POST https://gateway.autentify.io/v1/verify \
 | `risky` | The domain accepts any address (catch-all), or the email is disposable. | Send with care, or reject at sign-up. | Yes |
 | `unknown` | No conclusion right now. | Try again later. | No |
 
-`reason` tells you why: `accepted_email`, `mailbox_not_found`, `domain_not_found`, `no_mx`, `accept_all`, `disposable_email`. New reasons may appear, so handle an unknown one without breaking.
+`reason`, when present, tells you why, for example `accepted_email`, `mailbox_not_found`, `domain_not_found`, `no_mx`, `accept_all`, `disposable_email`, `mailbox_unconfirmable` or `timeout`. New reasons may appear, so handle an unknown one without breaking.
 
 ## Examples
 
@@ -62,6 +62,10 @@ curl -X POST https://gateway.autentify.io/v1/verify \
 | Node.js (18+) | [node/verify.mjs](node/verify.mjs) | [node/batch.mjs](node/batch.mjs) | [node/signup-guard.mjs](node/signup-guard.mjs) |
 | PHP (8+) | [php/verify.php](php/verify.php) | | |
 | cURL | [curl/verify.sh](curl/verify.sh) | [curl/batch.sh](curl/batch.sh) | |
+
+## Postman
+
+Import [the collection](postman/autentify-email-verification.postman_collection.json) into Postman (Import > File), paste your key into the `apiKey` variable and send. It covers the single check, the three batch steps and the balance.
 
 ## Related guides
 

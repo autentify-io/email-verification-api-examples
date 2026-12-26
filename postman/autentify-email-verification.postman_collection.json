@@ -1,0 +1,298 @@
+{
+  "info": {
+    "name": "Autentify Email Verification API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Verify one email address, or a list of up to 5,000, before you send.\n\n**Get started**\n\n1. Create a free account at [autentify.io](https://autentify.io/?utm_source=postman&utm_medium=collection). New accounts get free credits.\n2. Create an API key in the portal. It is shown once.\n3. Paste it into the `apiKey` variable, as a current value only, so it isn't shared with the collection.\n\n**What each state means**\n\n| state | Meaning | What to do | Charged |\n|---|---|---|---|\n| `deliverable` | The mailbox exists and accepts mail. | Send. | Yes |\n| `undeliverable` | The mailbox or domain doesn't exist, or the domain doesn't receive email. | Remove it. | Yes |\n| `risky` | The domain accepts any address, or the email is disposable. | Send with care, or reject at sign-up. | Yes |\n| `unknown` | No conclusion right now. | Try again later. | No |\n\nFull reference: [autentify.io/docs](https://autentify.io/docs/?utm_source=postman&utm_medium=collection). Support: support@autentify.io"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{apiKey}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://gateway.autentify.io"
+    },
+    {
+      "key": "apiKey",
+      "value": ""
+    },
+    {
+      "key": "batchId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Verify one email",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/v1/verify",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "v1",
+            "verify"
+          ]
+        },
+        "description": "Checks a single address and returns the result in the same response. Use `state` to decide what to do and `reason` to know why.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"jane@acme.com\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [
+        {
+          "name": "Deliverable",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/verify",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "verify"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"jane@acme.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"id\": \"vr_5f2c9a81d04e7b36a1c8e2f4\",\n  \"email\": \"jane@acme.com\",\n  \"domain\": \"acme.com\",\n  \"verified_at\": \"2026-10-03T14:02:11.482913Z\",\n  \"state\": \"deliverable\",\n  \"score\": 95,\n  \"reason\": \"accepted_email\",\n  \"mail_provider\": \"google\",\n  \"attributes\": {\n    \"free\": false,\n    \"role\": false,\n    \"disposable\": false,\n    \"accept_all\": false\n  }\n}"
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Has a state', function () {",
+              "  pm.expect(pm.response.json()).to.have.property('state');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Lists",
+      "description": "Create a batch, follow it until a final status, then read the results.",
+      "item": [
+        {
+          "name": "1. Create a batch",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/verify/batches",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "verify",
+                "batches"
+              ]
+            },
+            "description": "Up to 5,000 addresses. Repeated addresses are verified and charged once. The batch ID is saved to `batchId` for the next two requests. This request sends a new `Idempotency-Key` every time. To retry the same batch after a network error without creating it twice, replace it with a fixed value.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"emails\": [\n    \"jane@acme.com\",\n    \"no-at-sign\",\n    \"john@example.com\",\n    \"jane@acme.com\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "Queued",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/verify/batches",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "verify",
+                    "batches"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"emails\": [\n    \"jane@acme.com\",\n    \"no-at-sign\",\n    \"john@example.com\",\n    \"jane@acme.com\"\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Accepted",
+              "code": 202,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": \"vb_0b7d41c9e83a52f6d1907ce4\",\n  \"status\": \"queued\",\n  \"created_at\": \"2026-10-03T14:05:40.120394Z\",\n  \"finished_at\": null,\n  \"counts\": {\n    \"entries\": 4,\n    \"unique\": 2,\n    \"invalid\": 1,\n    \"duplicates\": 1,\n    \"processed\": 0,\n    \"failed\": 0\n  },\n  \"progress\": 0,\n  \"credits\": {\n    \"reserved\": 2,\n    \"charged\": 0\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 202) {",
+                  "  pm.collectionVariables.set('batchId', pm.response.json().id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2. Follow the batch",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/verify/batches/{{batchId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "verify",
+                "batches",
+                "{{batchId}}"
+              ]
+            },
+            "description": "Poll every 5 to 10 seconds until `status` is `completed`, `completed_with_errors` or `failed`."
+          },
+          "response": []
+        },
+        {
+          "name": "3. Get the results",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/verify/batches/{{batchId}}/results?cursor=0&limit=500",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "verify",
+                "batches",
+                "{{batchId}}",
+                "results"
+              ],
+              "query": [
+                {
+                  "key": "cursor",
+                  "value": "0"
+                },
+                {
+                  "key": "limit",
+                  "value": "500"
+                }
+              ]
+            },
+            "description": "One line per entry sent, in the same order. Repeat with `next_cursor` as `cursor` until it is null."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Check your balance",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/v1/account/balance",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "v1",
+            "account",
+            "balance"
+          ]
+        },
+        "description": "Returns the credit balance of the account that owns the key."
+      },
+      "response": []
+    }
+  ]
+}
